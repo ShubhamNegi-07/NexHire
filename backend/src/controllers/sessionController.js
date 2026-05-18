@@ -100,3 +100,14 @@ export async function joinSession(req, res) {
     if (session.status !== "active") {
       return res.status(400).json({ message: "Cannot join a completed session" });
     }
+     if (session.host.toString() === userId.toString()) {
+      return res.status(400).json({ message: "Host cannot join their own session as participant" });
+    }
+
+    if (session.participant) return res.status(409).json({ message: "Session is full" });
+
+    session.participant = userId;
+    await session.save();
+
+    const channel = chatClient.channel("messaging", session.callId);
+    await channel.addMembers([clerkId]);
