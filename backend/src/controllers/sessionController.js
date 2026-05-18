@@ -117,3 +117,19 @@ export async function joinSession(req, res) {
     res.status(500).json({ message: "Internal Server Error" });
   }
 }
+export async function endSession(req, res) {
+  try {
+    const { id } = req.params;
+    const userId = req.user._id;
+
+    const session = await Session.findById(id);
+
+    if (!session) return res.status(404).json({ message: "Session not found" });
+
+    if (session.host.toString() !== userId.toString()) {
+      return res.status(403).json({ message: "Only the host can end the session" });
+    }
+
+    if (session.status === "completed") {
+      return res.status(400).json({ message: "Session is already completed" });
+    }
