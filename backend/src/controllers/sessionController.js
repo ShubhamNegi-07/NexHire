@@ -100,7 +100,8 @@ export async function joinSession(req, res) {
     if (session.status !== "active") {
       return res.status(400).json({ message: "Cannot join a completed session" });
     }
-     if (session.host.toString() === userId.toString()) {
+
+    if (session.host.toString() === userId.toString()) {
       return res.status(400).json({ message: "Host cannot join their own session as participant" });
     }
 
@@ -111,12 +112,14 @@ export async function joinSession(req, res) {
 
     const channel = chatClient.channel("messaging", session.callId);
     await channel.addMembers([clerkId]);
-      res.status(200).json({ session });
+
+    res.status(200).json({ session });
   } catch (error) {
     console.log("Error in joinSession controller:", error.message);
     res.status(500).json({ message: "Internal Server Error" });
   }
 }
+
 export async function endSession(req, res) {
   try {
     const { id } = req.params;
@@ -132,4 +135,15 @@ export async function endSession(req, res) {
 
     if (session.status === "completed") {
       return res.status(400).json({ message: "Session is already completed" });
+    }
+
+    // --- STREAM CLEANUP (Wrapped in try-catch so DB always updates) ---
+    try {
+      const call = streamClient.video.call("default", session.callId);
+      await call.delete({ hard: true });
+
+      const channel = chatClient.channel("messaging", session.callId);
+      await channel.delete();
+    } catch (streamError) {
+      console.log("Stream cleanup warning (non-fatal):", streamError.message);
     }
