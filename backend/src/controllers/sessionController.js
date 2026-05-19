@@ -147,3 +147,14 @@ export async function endSession(req, res) {
     } catch (streamError) {
       console.log("Stream cleanup warning (non-fatal):", streamError.message);
     }
+
+    // --- DATABASE UPDATE ---
+    session.status = "completed";
+    await session.save();
+
+    res.status(200).json({ session, message: "Session ended successfully" });
+  } catch (error) {
+    console.log("Error in endSession controller:", error.message);
+    res.status(500).json({ message: "Internal Server Error" });
+  }
+}
