@@ -158,3 +158,25 @@ export async function endSession(req, res) {
     res.status(500).json({ message: "Internal Server Error" });
   }
 }
+
+export async function getStreamToken(req, res) {
+  try {
+    const user = req.user;
+
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    const token = streamClient.createToken(user.clerkId);
+
+    res.json({
+      token,
+      userId: user.clerkId,
+      userName: user.name,
+      userImage: user.profileImage,
+    });
+  } catch (error) {
+    console.log("Error in getStreamToken:", error.message);
+    res.status(500).json({ message: "Internal Server Error" });
+  }
+}
