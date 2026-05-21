@@ -1,5 +1,5 @@
 import express from "express";
-import { getStreamToken } from "../controllers/chatController.js";
+import { getStreamToken } from "../controllers/chatControllers.js";
 
 const router = express.Router();
 
