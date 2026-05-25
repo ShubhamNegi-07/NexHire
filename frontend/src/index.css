@@ -1,9 +1,21 @@
+/* Sabse upar Google Fonts se Poppins import karein */
+@import url('https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap');
+
 @import "tailwindcss";
+
 @plugin "daisyui" {
   themes: all;
 }
 
-/* Add cursor pointer to buttons by default - this is coming from tailwind docs */
+@theme {
+  /* Utility class ke liye: font-poppins */
+  --font-poppins: "Poppins", sans-serif;
+  
+  /* Poori website aur DaisyUI ke default font ko Poppins karne ke liye */
+  --font-sans: "Poppins", sans-serif;
+}
+
+/* Add cursor pointer to buttons by default */
 @layer base {
   button:not(:disabled),
   [role="button"]:not(:disabled) {
