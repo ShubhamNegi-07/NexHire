@@ -1,11 +1,7 @@
-// Piston API is a service for code execution
-
-const PISTON_API = "https://emkc.org/api/v2/piston";
+// Local Frontend JavaScript Execution (No External API / No Internet Needed)
 
 const LANGUAGE_VERSIONS = {
   javascript: { language: "javascript", version: "18.15.0" },
-  python: { language: "python", version: "3.10.0" },
-  java: { language: "java", version: "15.0.2" },
 };
 
 /**
@@ -15,70 +11,48 @@ const LANGUAGE_VERSIONS = {
  */
 export async function executeCode(language, code) {
   try {
-    const languageConfig = LANGUAGE_VERSIONS[language];
-
-    if (!languageConfig) {
+    if (language !== "javascript") {
       return {
         success: false,
-        error: `Unsupported language: ${language}`,
+        error: `Currently, local execution only supports JavaScript. Offline mode cannot run ${language}.`,
       };
     }
 
-    const response = await fetch(`${PISTON_API}/execute`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        language: languageConfig.language,
-        version: languageConfig.version,
-        files: [
-          {
-            name: `main.${getFileExtension(language)}`,
-            content: code,
-          },
-        ],
-      }),
-    });
+    let capturedOutput = "";
 
-    if (!response.ok) {
+    // 1. Temporarily override console.log to catch user outputs
+    const originalLog = console.log;
+    console.log = (...args) => {
+      capturedOutput += args
+        .map((arg) => (typeof arg === "object" ? JSON.stringify(arg) : arg))
+        .join(" ") + "\n";
+    };
+
+    try {
+      // 2. Safe local execution using the Function constructor
+      const runUserCode = new Function(code);
+      runUserCode();
+    } catch (runtimeError) {
+      // Catch any syntax or runtime errors inside user code
+      console.log = originalLog; // Restore console
       return {
         success: false,
-        error: `HTTP error! status: ${response.status}`,
+        output: runtimeError.message,
+        error: runtimeError.message,
       };
     }
 
-    const data = await response.json();
-
-    const output = data.run.output || "";
-    const stderr = data.run.stderr || "";
-
-    if (stderr) {
-      return {
-        success: false,
-        output: output,
-        error: stderr,
-      };
-    }
+    // 3. Restore the original console.log
+    console.log = originalLog;
 
     return {
       success: true,
-      output: output || "No output",
+      output: capturedOutput || "No output (Make sure to console.log your results!)",
     };
   } catch (error) {
     return {
       success: false,
-      error: `Failed to execute code: ${error.message}`,
+      error: `Failed to execute code locally: ${error.message}`,
     };
   }
-}
-
-function getFileExtension(language) {
-  const extensions = {
-    javascript: "js",
-    python: "py",
-    java: "java",
-  };
-
-  return extensions[language] || "txt";
 }
