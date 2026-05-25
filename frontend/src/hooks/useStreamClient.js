@@ -1,12 +1,12 @@
 import { useState, useEffect } from "react";
 import { StreamChat } from "stream-chat";
-import { useAuth } from "@clerk/clerk-react"; // 1. useAuth import karein
+import { useAuth } from "@clerk/clerk-react"; 
 import toast from "react-hot-toast";
 import { initializeStreamClient, disconnectStreamClient } from "../lib/stream";
 import { sessionApi } from "../api/sessions";
 
 function useStreamClient(session, loadingSession, isHost, isParticipant) {
-  const { getToken } = useAuth(); // 2. getToken nikaalein
+  const { getToken } = useAuth(); 
   const [streamClient, setStreamClient] = useState(null);
   const [call, setCall] = useState(null);
   const [chatClient, setChatClient] = useState(null);
@@ -16,75 +16,109 @@ function useStreamClient(session, loadingSession, isHost, isParticipant) {
   useEffect(() => {
     let videoCall = null;
     let chatClientInstance = null;
+    let isMounted = true; 
 
     const initCall = async () => {
       if (!session?.callId) return;
       if (!isHost && !isParticipant) return;
       if (session.status === "completed") return;
 
+      // 🔥 CRITICAL CHECK: Agar pehle se connect ho chuka hai ya process mein hai, toh block karo
+      if (streamClient || call || chatClient) return;
+
       try {
-        // 3. Clerk se fresh token lein
+        setIsInitializingCall(true);
         const clerkToken = await getToken();
-
-        // 4. API ko token bhejien (Yeh pehle missing tha)
         const response = await sessionApi.getStreamToken(clerkToken);
-
-        // Backend se token, userId wagera nikaalein
         const { token, userId, userName, userImage } = response;
 
+        if (!isMounted) return;
+
+        // 1. Initialize Video Client safely
         const client = await initializeStreamClient(
-          {
-            id: userId,
-            name: userName,
-            image: userImage,
-          },
+          { id: userId, name: userName, image: userImage },
           token
         );
 
+        if (!isMounted) return;
         setStreamClient(client);
 
         videoCall = client.call("default", session.callId);
         await videoCall.join({ create: true });
+        
+        if (!isMounted) {
+          if (videoCall.state.status !== "left") await videoCall.leave();
+          return;
+        }
         setCall(videoCall);
 
+        // 2. Initialize Chat Client safely (Check if instance already exists to avoid consecutive calls)
         const apiKey = import.meta.env.VITE_STREAM_API_KEY;
         chatClientInstance = StreamChat.getInstance(apiKey);
 
-        await chatClientInstance.connectUser(
-          {
-            id: userId,
-            name: userName,
-            image: userImage,
-          },
-          token
-        );
+        // Sirf tabhi connect karenge jab chat client pehle se connected NA ho
+        if (!chatClientInstance.userID) {
+          await chatClientInstance.connectUser(
+            { id: userId, name: userName, image: userImage },
+            token
+          );
+        }
+        
+        if (!isMounted) return;
         setChatClient(chatClientInstance);
 
         const chatChannel = chatClientInstance.channel("messaging", session.callId);
         await chatChannel.watch();
+        
+        if (!isMounted) return;
         setChannel(chatChannel);
       } catch (error) {
-        toast.error("Failed to join video call");
+        if (isMounted) {
+          toast.error("Failed to join video call");
+        }
         console.error("Error init call", error);
       } finally {
-        setIsInitializingCall(false);
+        if (isMounted) {
+          setIsInitializingCall(false);
+        }
       }
     };
 
     if (session && !loadingSession) initCall();
 
     return () => {
+      isMounted = false; 
+      
       (async () => {
+        if (videoCall) {
+          try {
+            if (videoCall.state && videoCall.state.status !== "left") {
+              await videoCall.leave();
+              console.log("Stream Video Call left.");
+            }
+          } catch (error) {
+            console.log("Video leave ignored:", error.message);
+          }
+        }
+
+        if (chatClientInstance) {
+          try {
+            await chatClientInstance.disconnectUser();
+            console.log("Stream Chat disconnected.");
+          } catch (error) {
+            console.error("Chat disconnect error:", error);
+          }
+        }
+
         try {
-          if (videoCall) await videoCall.leave();
-          if (chatClientInstance) await chatClientInstance.disconnectUser();
           await disconnectStreamClient();
         } catch (error) {
-          console.error("Cleanup error:", error);
+          console.error("Global Client disconnect error:", error);
         }
       })();
     };
-  }, [session, loadingSession, isHost, isParticipant, getToken]); // getToken ko dependency mein daalein
+    // 🔥 OPTIMIZATION: Dependency array ko stable rakhein taaki baar-baar call trigger na ho
+  }, [session?.callId, session?.status, loadingSession, isHost, isParticipant]); 
 
   return {
     streamClient,
