@@ -22,3 +22,68 @@
     cursor: pointer;
   }
 }
+@plugin "daisyui/theme" {
+  name: "nexhire";
+  color-scheme: light;
+  --color-base-100: #ffffff;
+  --color-base-200: #f5f2fa;
+  --color-base-300: #e7e2f1;
+  --color-base-content: #28243f;
+  --color-primary: #51469c;
+  --color-primary-content: #ffffff;
+  --color-secondary: #695982;
+  --color-secondary-content: #ffffff;
+  --color-accent: #63518a;
+  --color-accent-content: #ffffff;
+  --color-neutral: #28243f;
+  --color-neutral-content: #f5f2fa;
+  --color-info: #345b91;
+  --color-info-content: #ffffff;
+  --color-success: #43703a;
+  --color-success-content: #ffffff;
+  --color-warning: #88570e;
+  --color-warning-content: #ffffff;
+  --color-error: #a43a4b;
+  --color-error-content: #ffffff;
+  --radius-selector: .5rem;
+  --radius-field: .5rem;
+  --radius-box: .75rem;
+}
+
+[data-theme="nexhire"] {
+  font-family: Arial, sans-serif;
+  color: var(--color-base-content);
+  background: var(--color-base-200);
+  --nh-lime: #ddff96;
+}
+
+.workspace-welcome {
+  color: white;
+  background: radial-gradient(ellipse at 95% 100%, #897ed0, transparent 55%),
+    linear-gradient(115deg, #343274, #51469c);
+}
+
+[data-theme="nexhire"] .btn-primary {
+  --btn-color: var(--nh-lime);
+  --btn-fg: #242139;
+}
+
+.workspace-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: .75rem;
+  background: var(--color-base-300);
+  color: var(--color-primary);
+}
+
+.workspace-icon-live {
+  background: var(--nh-lime);
+  color: var(--color-neutral);
+}
+
+[data-theme="nexhire"] .lucide {
+  stroke-width: 1.75;
+  flex-shrink: 0;
+}

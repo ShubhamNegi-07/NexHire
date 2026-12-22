@@ -1,182 +1,138 @@
-import { Link } from "react-router";
-import {
-  ArrowRightIcon,
-  CheckIcon,
-  Code2Icon,
-  SparklesIcon,
-  UsersIcon,
-  VideoIcon,
-  ZapIcon,
-} from "lucide-react";
-import { SignInButton } from "@clerk/clerk-react";
+import { useEffect, useState } from "react";
+import { SignInButton, SignUpButton } from "@clerk/clerk-react";
+import { ArrowUpRight, Code2, Video, MessagesSquare, Menu, X, ArrowUp } from "lucide-react";
+import BrandLogo from "../components/BrandLogo";
+import "./landing.css";
+import { PROBLEMS } from "../data/problems";
 
-function HomePage() {
+const tools = [
+  { title: "Code editor", detail: "Work through a coding problem together in a shared interview room.", icon: Code2 },
+  { title: "Live video", detail: "Meet your candidate face to face while following their thought process.", icon: Video },
+  { title: "Room chat", detail: "Share links, clarify a prompt and keep the conversation going.", icon: MessagesSquare },
+];
+
+export default function HomePage() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [section, setSection] = useState(() => window.location.hash || "#top");
+  useEffect(() => {
+    const syncSection = () => setSection(window.location.hash || "#top");
+    window.addEventListener("hashchange", syncSection);
+    return () => window.removeEventListener("hashchange", syncSection);
+  }, []);
+  const [selected, select] = useState(0);
+  const [language, setLanguage] = useState("javascript");
+  const [step, setStep] = useState(0);
+  const current = tools[selected];
   return (
-    <div className="bg-gradient-to-br from-base-100 via-base-200 to-base-300">
-      {/* NAVBAR */}
-      <nav className="bg-base-100/80 backdrop-blur-md border-b border-primary/20 sticky top-0 z-50 shadow-lg">
-        <div className="max-w-7xl mx-auto p-4 flex items-center justify-between">
-          {/* LOGO */}
-          <Link
-            to={"/"}
-            className="flex items-center gap-3 hover:scale-105 transition-transform duration-200"
-          >
-            <div className="size-10 rounded-xl bg-gradient-to-br from-primary via-secondary to-accent flex items-center justify-center shadow-lg">
-              <SparklesIcon className="size-6 text-white" />
-            </div>
-
-            <div className="flex flex-col">
-              <span className="font-black text-xl bg-gradient-to-r from-primary via-secondary to-accent bg-clip-text text-transparent font-mono tracking-wider">
-                Nex Hire
-              </span>
-              <span className="text-xs text-base-content/60 font-medium -mt-1">Code Together</span>
-            </div>
-          </Link>
-
-          {/* AUTH BTN */}
-          <SignInButton mode="modal">
-            <button className="group px-6 py-3 bg-gradient-to-r from-primary to-secondary rounded-xl text-white font-semibold text-sm shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105 flex items-center gap-2">
-              <span>Get Started</span>
-              <ArrowRightIcon className="size-4 group-hover:translate-x-0.5 transition-transform" />
-            </button>
-          </SignInButton>
+    <div className="nh-landing" id="top">
+      <header>
+      <nav className="nh-nav" aria-label="Main navigation">
+        <a href="#top" className="nh-brand"><BrandLogo /></a>
+        <div id="nh-section-links" className="nh-section-links" data-open={menuOpen}>
+          {[["#top", "Home"], ["#workspace", "Workspace"], ["#practice", "Practice"], ["#editor", "Editor"], ["#faq", "FAQ"]].map(([href, label]) => (
+            <a key={href} href={href} aria-current={section === href ? "location" : undefined} onClick={() => setMenuOpen(false)}>{label}</a>
+          ))}
         </div>
+        <SignUpButton mode="modal"><button className="nh-signup">Sign up <ArrowUpRight size={16}/></button></SignUpButton>
+        <button className="nh-menu" aria-label={menuOpen ? "Close navigation" : "Open navigation"} aria-expanded={menuOpen} aria-controls="nh-section-links" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X/> : <Menu/>}</button>
       </nav>
-
-      {/* HERO SECTION */}
-      <div className="max-w-7xl mx-auto px-4 py-20">
-        <div className="grid lg:grid-cols-2 gap-12 items-center">
-          {/* LEFT CONTENT */}
-          <div className="space-y-8">
-            <div className="badge badge-primary badge-lg">
-              <ZapIcon className="size-4" />
-              Real-time Collaboration
+      </header>
+      <main>
+      <section className="nh-stage" aria-labelledby="hero-title">
+        <h1 id="hero-title">Coding interviews,<br/><em>face to face.</em></h1>
+        <p>Meet on video, pick a coding problem, and talk through the solution as you write it together.</p>
+        <div className="nh-actions">
+          <SignInButton mode="modal"><button>Get started <ArrowUpRight size={16}/></button></SignInButton>
+          <a href="#workspace">Explore the room <ArrowUpRight size={16} aria-hidden="true"/></a>
+        </div>
+        <div id="workspace" className="nh-showcase">
+          <div className="nh-wing nh-left" aria-hidden="true"><small><Video size={16}/> Video room</small><div className="nh-seats"><span>Interviewer</span><span>Candidate</span></div></div>
+          <div className="nh-wing nh-right" aria-hidden="true"><small><MessagesSquare size={16}/> Room chat</small><div className="nh-chat-sample"><span>Try another input?</span><span>How about zero?</span></div></div>
+          <div className="nh-console">
+            <header><span className="nh-light"/>Interview room preview</header>
+            <div className="nh-switches">{tools.map(({title,icon: Icon}, index) =>
+              <button key={title} aria-label={title} aria-pressed={selected === index} onClick={() => select(index)}><Icon size={19}/></button>
+            )}</div>
+            <div aria-live="polite"><h2>{current.title}</h2><p>{current.detail}</p></div>
+          </div>
+        </div>
+      </section>
+      <section id="how-it-works" className="nh-flow" aria-labelledby="flow-title">
+        <h2 id="flow-title">How an interview works</h2>
+            <div className="nh-step-picker" role="group" aria-label="Interview steps">
+              {["Open a room", "Talk it through", "Run the code"].map((label, index) => (
+                <button key={label} aria-controls="interview-scene" aria-pressed={step === index} onClick={() => setStep(index)}>{label}</button>
+              ))}
             </div>
-
-            <h1 className="text-5xl lg:text-7xl font-black leading-tight">
-              <span className="bg-gradient-to-r from-primary via-secondary to-accent bg-clip-text text-transparent">
-                Code Together,
-              </span>
-              <br />
-              <span className="text-base-content">Learn Together</span>
-            </h1>
-
-            <p className="text-xl text-base-content/70 leading-relaxed max-w-xl">
-              The ultimate platform for collaborative coding interviews and pair programming.
-              Connect face-to-face, code in real-time, and ace your technical interviews.
-            </p>
-
-            {/* FEATURE PILLS */}
-            <div className="flex flex-wrap gap-3">
-              <div className="badge badge-lg badge-outline">
-                <CheckIcon className="size-4 text-success" />
-                Live Video Chat
-              </div>
-              <div className="badge badge-lg badge-outline">
-                <CheckIcon className="size-4 text-success" />
-                Code Editor
-              </div>
-              <div className="badge badge-lg badge-outline">
-                <CheckIcon className="size-4 text-success" />
-                Multi-Language
-              </div>
-            </div>
-
-            {/* CTA Buttons */}
-            <div className="flex flex-wrap gap-4">
-              <SignInButton mode="modal">
-                <button className="btn btn-primary btn-lg">
-                  Start Coding Now
-                  <ArrowRightIcon className="size-5" />
-                </button>
-              </SignInButton>
-
-              <button className="btn btn-outline btn-lg">
-                <VideoIcon className="size-5" />
-                Watch Demo
-              </button>
-            </div>
-
-            {/* STATS */}
-            <div className="stats stats-vertical lg:stats-horizontal bg-base-100 shadow-lg">
-              <div className="stat">
-                <div className="stat-value text-primary">10K+</div>
-                <div className="stat-title">Active Users</div>
-              </div>
-              <div className="stat">
-                <div className="stat-value text-secondary">50K+</div>
-                <div className="stat-title">Sessions</div>
-              </div>
-              <div className="stat">
-                <div className="stat-value text-accent">99.9%</div>
-                <div className="stat-title">Uptime</div>
-              </div>
+        <div className="nh-walkthrough">
+          <div className="nh-brief">
+            <Code2 size={28} aria-hidden="true"/>
+            <h3>Two Sum</h3>
+            <p>Find the two numbers that add up to 9. Return their indices.</p>
+            <ol aria-label="Input array">{[2, 7, 11].map((value, index) => (
+              <li key={value} data-match={step === 2 && index < 2}><strong>{value}</strong><small>index {index}</small></li>
+            ))}</ol>
+          </div>
+          <div className="nh-session">
+            <div id="interview-scene" className="nh-scene" aria-live="polite">
+              {step === 0 && <><span className="nh-scene-label"><Video size={18}/> Two Sum interview room</span><div className="nh-pair"><span><Video aria-hidden="true"/>Interviewer</span><span><Video aria-hidden="true"/>Candidate</span></div><p>Pick a problem and invite your partner into the room.</p></>}
+              {step === 1 && <><span className="nh-scene-label"><MessagesSquare size={18}/> Room chat</span><div className="nh-dialog"><span><b>Interviewer</b>If the first number is 2, what do we need?</span><span><b>Candidate</b>7. Together they make 9.</span></div><p>Talk through your approach before writing the solution.</p></>}
+              {step === 2 && <><span className="nh-scene-label"><Code2 size={18}/> Sample output</span><pre><code>twoSum([2, 7, 11], 9){"\n"}<strong>→ [0, 1]</strong></code></pre><p>The highlighted numbers add up to 9. The solution returns their positions.</p></>}
             </div>
           </div>
-
-          {/* RIGHT IMAGE */}
-          <img
-            src="/hero.png"
-            alt="CodeCollab Platform"
-            className="w-full h-auto rounded-3xl shadow-2xl border-4 border-base-100 hover:scale-105 transition-transform duration-500"
-          />
         </div>
+      </section>
+      <section id="editor" className="nh-code-preview" aria-labelledby="preview-title">
+        <div className="nh-editor-intro">
+          <h2 id="preview-title">Inside the editor</h2>
+          <p>Explore the Two Sum starter code in JavaScript, Python or Java.</p>
+          <SignInButton mode="modal"><button className="nh-start">Enter the workspace <ArrowUpRight size={16}/></button></SignInButton>
+
+        </div>
+        <div className="nh-code-panel">
+          <header>
+            <strong><Code2 size={18}/> {({ javascript: "twoSum.js", python: "two_sum.py", java: "Solution.java" })[language]}</strong>
+            <div className="nh-languages" role="group" aria-label="Preview language">
+              {Object.entries({ javascript: "JavaScript", python: "Python", java: "Java" }).map(([key, label]) => (
+                <button key={key} aria-pressed={language === key} onClick={() => setLanguage(key)}>{label}</button>
+              ))}
+            </div>
+          </header>
+          <div className="nh-editor-body"><pre tabIndex={0} aria-label="Starter code"><code>{PROBLEMS["two-sum"].starterCode[language].trimEnd().split("\n").map((line, index) => (
+            <span className="nh-source-line" key={index}><i aria-hidden="true">{index + 1}</i>{line}{"\n"}</span>
+          ))}</code></pre>
+            <aside className="nh-editor-example" aria-label="Example test case">
+              <h3>Example input</h3>
+              <code>{PROBLEMS["two-sum"].examples[0].input}</code>
+              <h3>Expected output</h3>
+              <code>{PROBLEMS["two-sum"].examples[0].output}</code>
+            </aside>
+          </div>
+          
+        </div>
+      </section>
+      <section id="faq" className="nh-faq" aria-labelledby="questions-title">
+        <div><h2 id="questions-title">Interview room FAQ</h2><p>Joining your first session? Here’s what to expect before, during and after the call.</p></div>
+        <div className="nh-faq-list">
+          <details name="interview-faq" open><summary>Who can join my session?</summary><p>Each room has two seats. The host picks a problem, and a second signed-in user can join the active session from the dashboard.</p></details>
+          <details name="interview-faq"><summary>Can we chat while coding?</summary><p>Yes. Open Chat beside the video call to send a message or reply in a thread. The problem, examples and constraints stay available alongside the editor.</p></details>
+          <details name="interview-faq"><summary>How do I finish an interview?</summary><p>The host selects End Session and confirms. The room closes to new participants, and the participant returns to the dashboard.</p></details>
+          <details name="interview-faq"><summary>Where can I find previous sessions?</summary><p>Open Your Past Sessions on the dashboard to see the rooms you hosted or joined, with the problem, difficulty and participant count.</p></details>
+        </div>
+      </section>
+    </main>
+    <footer id="bottom" className="nh-footer">
+      <div className="nh-footer-main">
+        <a className="nh-footer-brand" href="#top"><BrandLogo /></a>
+      <nav aria-label="Footer navigation">
+        <a href="#workspace">Interview room</a>
+        <a href="#editor">Code editor</a>
+        <a href="#practice">Practice problems</a>
+        <a href="#faq">Interview FAQ</a>
+      </nav>
       </div>
-
-      {/* FEATURES SECTION */}
-      <div className="max-w-7xl mx-auto px-4 py-20">
-        <div className="text-center mb-16">
-          <h2 className="text-4xl font-bold mb-4">
-            Everything You Need to <span className="text-primary font-mono">Succeed</span>
-          </h2>
-          <p className="text-lg text-base-content/70 max-w-2xl mx-auto">
-            Powerful features designed to make your coding interviews seamless and productive
-          </p>
-        </div>
-
-        {/* FEATURES GRID */}
-        <div className="grid md:grid-cols-3 gap-8">
-          {/* Feature 1 */}
-          <div className="card bg-base-100 shadow-xl">
-            <div className="card-body items-center text-center">
-              <div className="size-16 bg-primary/10 rounded-2xl flex items-center justify-center mb-4">
-                <VideoIcon className="size-8 text-primary" />
-              </div>
-              <h3 className="card-title">HD Video Call</h3>
-              <p className="text-base-content/70">
-                Crystal clear video and audio for seamless communication during interviews
-              </p>
-            </div>
-          </div>
-
-          {/* Feature 2 */}
-          <div className="card bg-base-100 shadow-xl">
-            <div className="card-body items-center text-center">
-              <div className="size-16 bg-primary/10 rounded-2xl flex items-center justify-center mb-4">
-                <Code2Icon className="size-8 text-primary" />
-              </div>
-              <h3 className="card-title">Live Code Editor</h3>
-              <p className="text-base-content/70">
-                Collaborate in real-time with syntax highlighting and multiple language support
-              </p>
-            </div>
-          </div>
-
-          {/* Feature 3 */}
-          <div className="card bg-base-100 shadow-xl">
-            <div className="card-body items-center text-center">
-              <div className="size-16 bg-primary/10 rounded-2xl flex items-center justify-center mb-4">
-                <UsersIcon className="size-8 text-primary" />
-              </div>
-              <h3 className="card-title">Easy Collaboration</h3>
-              <p className="text-base-content/70">
-                Share your screen, discuss solutions, and learn from each other in real-time
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
+      <div className="nh-footer-base"><small>© {new Date().getFullYear()} NexHire</small><a href="#top">Back to top <ArrowUp size={15}/></a></div>
+    </footer>
     </div>
   );
 }
-export default HomePage;
