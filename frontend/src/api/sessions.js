@@ -18,6 +18,10 @@ export const sessionApi = {
   },
 
   // 3. My Recent Sessions
+  clearMyHistory: (token) => axiosInstance.delete("/sessions/my-recent", {
+    headers: { Authorization: `Bearer ${token}` },
+  }),
+
   getMyRecentSessions: async (token) => {
     const response = await axiosInstance.get("/sessions/my-recent", {
       headers: { Authorization: `Bearer ${token}` },
