@@ -26,6 +26,7 @@ const sessionSchema = new mongoose.Schema(
       enum: ["active", "completed"],
       default: "active",
     },
+    historyHiddenFor: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
     // stream video call ID
     callId: {
       type: String,
