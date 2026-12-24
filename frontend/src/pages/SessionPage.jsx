@@ -1,19 +1,21 @@
+import "../styles/dashboard.css";
+import { DescriptionSkeleton, VideoSkeleton } from "../components/loading/Skeletons";
 import { useUser } from "@clerk/clerk-react";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { useEndSession, useJoinSession, useSessionById } from "../hooks/useSessions";
 import { PROBLEMS } from "../data/problems";
 import { executeCode } from "../lib/piston";
-import Navbar from "../components/Navbar";
+import Navbar from "../components/layout/Navbar";
 import { Panel, PanelGroup, PanelResizeHandle } from "react-resizable-panels";
 import { getDifficultyBadgeClass } from "../lib/utils";
 import { Loader2Icon, LogOutIcon, PhoneOffIcon } from "lucide-react";
-import CodeEditorPanel from "../components/CodeEditorPanel";
-import OutputPanel from "../components/OutputPanel";
+import CodeEditorPanel from "../components/workspace/LazyCodeEditorPanel";
+import OutputPanel from "../components/workspace/OutputPanel";
 
 import useStreamClient from "../hooks/useStreamClient";
 import { StreamCall, StreamVideo } from "@stream-io/video-react-sdk";
-import VideoCallUI from "../components/VideoCallUI";
+const VideoCallUI = lazy(() => import("../components/session/VideoCallUI"));
 
 function SessionPage() {
   const navigate = useNavigate();
@@ -48,7 +50,7 @@ function SessionPage() {
 
   // auto-join session if user is not already a participant and not the host
   useEffect(() => {
-    if (!session || !user || loadingSession) return;
+    if (session?.status !== "active" || !user || loadingSession) return;
     if (isHost || isParticipant) return;
 
     joinSessionMutation.mutate(id, { onSuccess: refetch });
@@ -60,7 +62,7 @@ function SessionPage() {
   useEffect(() => {
     if (!session || loadingSession) return;
 
-    if (session.status === "completed") navigate("/dashboard");
+    if (session.status === "completed") navigate("/dashboard", { replace: true });
   }, [session, loadingSession, navigate]);
 
   // update code when problem loads or changes
@@ -88,28 +90,60 @@ function SessionPage() {
     setIsRunning(false);
   };
 
+  useEffect(() => {
+    if (!call || isHost) return;
+    return call.on("call.ended", () => navigate("/dashboard", { replace: true }));
+  }, [call, isHost, navigate]);
+
+  const endForEveryone = () => {
+    if (!isHost || endSessionMutation.isPending) return;
+    endSessionMutation.mutate(id, { onSuccess: () => navigate("/dashboard", { replace: true }) });
+  };
+
+  const endDialog = useRef(null);
   const handleEndSession = () => {
-    if (confirm("Are you sure you want to end this session? All participants will be notified.")) {
-      // this will navigate the HOST to dashboard
-      endSessionMutation.mutate(id, { onSuccess: () => navigate("/dashboard") });
-    }
+    endSessionMutation.reset();
+    endDialog.current.showModal();
   };
 
   return (
-    <div className="h-screen bg-base-100 flex flex-col">
+    <div className="room-shell flex flex-col">
       <Navbar />
+      <dialog ref={endDialog} className="room-picker end-dialog"
+        aria-labelledby="end-title" aria-describedby="end-description"
+        onCancel={(event) => { if (endSessionMutation.isPending) event.preventDefault(); }}>
+        <header>
+          <PhoneOffIcon size={24} aria-hidden="true" />
+          <h2 id="end-title">End this session?</h2>
+          <p>{session?.problem}</p>
+        </header>
+        <div className="picker-body">
+          <p id="end-description">The call and chat will close for everyone. You can find this session in your history.</p>
+          {endSessionMutation.isError && (
+            <p role="alert" className="mt-3 text-error">Could not confirm the session ended. Please try again.</p>
+          )}
+          <div className="modal-action flex-wrap">
+            <button autoFocus className="btn btn-ghost" disabled={endSessionMutation.isPending}
+              onClick={() => endDialog.current.close()}>Keep session</button>
+            <button className="btn btn-error" disabled={endSessionMutation.isPending} onClick={endForEveryone}>
+              {endSessionMutation.isPending ? "Ending..." : "End for everyone"}
+            </button>
+          </div>
+        </div>
+      </dialog>
 
-      <div className="flex-1">
+      <div className="room-body stacked-workspace flex-1 min-h-0">
         <PanelGroup direction="horizontal">
           {/* LEFT PANEL - CODE EDITOR & PROBLEM DETAILS */}
           <Panel defaultSize={50} minSize={30}>
             <PanelGroup direction="vertical">
               {/* PROBLEM DSC PANEL */}
-              <Panel defaultSize={50} minSize={20}>
+              <Panel className="brief-panel" defaultSize={50} minSize={20}>
+                {loadingSession ? <DescriptionSkeleton /> : (
                 <div className="h-full overflow-y-auto bg-base-200">
                   {/* HEADER SECTION */}
-                  <div className="p-6 bg-base-100 border-b border-base-300">
-                    <div className="flex items-start justify-between mb-3">
+                  <div className="room-brief">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
                         <h1 className="text-3xl font-bold text-base-content">
                           {session?.problem || "Loading..."}
@@ -225,13 +259,14 @@ function SessionPage() {
                     )}
                   </div>
                 </div>
+                )}
               </Panel>
 
               <PanelResizeHandle className="h-2 bg-base-300 hover:bg-primary transition-colors cursor-row-resize" />
 
               <Panel defaultSize={50} minSize={20}>
                 <PanelGroup direction="vertical">
-                  <Panel defaultSize={70} minSize={30}>
+                  <Panel className="editor-panel" defaultSize={70} minSize={30}>
                     <CodeEditorPanel
                       selectedLanguage={selectedLanguage}
                       code={code}
@@ -244,7 +279,7 @@ function SessionPage() {
 
                   <PanelResizeHandle className="h-2 bg-base-300 hover:bg-primary transition-colors cursor-row-resize" />
 
-                  <Panel defaultSize={30} minSize={15}>
+                  <Panel className="output-panel" defaultSize={30} minSize={15}>
                     <OutputPanel output={output} />
                   </Panel>
                 </PanelGroup>
@@ -256,14 +291,9 @@ function SessionPage() {
 
           {/* RIGHT PANEL - VIDEO CALLS & CHAT */}
           <Panel defaultSize={50} minSize={30}>
-            <div className="h-full bg-base-200 p-4 overflow-auto">
+            <div className="room-media h-full overflow-auto">
               {isInitializingCall ? (
-                <div className="h-full flex items-center justify-center">
-                  <div className="text-center">
-                    <Loader2Icon className="w-12 h-12 mx-auto animate-spin text-primary mb-4" />
-                    <p className="text-lg">Connecting to video call...</p>
-                  </div>
-                </div>
+                <VideoSkeleton />
               ) : !streamClient || !call ? (
                 <div className="h-full flex items-center justify-center">
                   <div className="card bg-base-100 shadow-xl max-w-md">
@@ -280,7 +310,10 @@ function SessionPage() {
                 <div className="h-full">
                   <StreamVideo client={streamClient}>
                     <StreamCall call={call}>
-                      <VideoCallUI chatClient={chatClient} channel={channel} />
+                      <Suspense fallback={<VideoSkeleton />}>
+                        <VideoCallUI chatClient={chatClient} channel={channel}
+                        onLeave={isHost ? endForEveryone : () => navigate("/dashboard", { replace: true })} />
+                      </Suspense>
                     </StreamCall>
                   </StreamVideo>
                 </div>
