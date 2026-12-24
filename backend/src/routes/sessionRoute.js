@@ -1,6 +1,7 @@
 import express from "express";
 import { protectRoute } from "../middleware/protectRoute.js";
 import {
+  clearMyHistory,
   createSession,
   endSession,
   getActiveSessions,
@@ -17,6 +18,7 @@ router.get("/stream-token", protectRoute, getStreamToken);
 
 router.post("/", protectRoute, createSession);
 router.get("/active", protectRoute, getActiveSessions);
+router.delete("/my-recent", protectRoute, clearMyHistory);
 router.get("/my-recent", protectRoute, getMyRecentSessions);
 
 router.get("/:id", protectRoute, getSessionById);

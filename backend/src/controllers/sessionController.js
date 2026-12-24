@@ -15,7 +15,8 @@ export async function createSession(req, res) {
     const callId = `session_${Date.now()}_${Math.random().toString(36).substring(7)}`;
 
     // create session in db
-    const session = await Session.create({ problem, difficulty, host: userId, callId });
+    const session = new Session({ problem, difficulty, host: userId, callId });
+    await chatClient.upsertUser({ id: clerkId, name: req.user.name, image: req.user.profileImage });
 
     // create stream video call
     await streamClient.video.call("default", callId).getOrCreate({
@@ -33,6 +34,7 @@ export async function createSession(req, res) {
     });
 
     await channel.create();
+    await session.save();
 
     res.status(201).json({ session });
   } catch (error) {
@@ -56,15 +58,32 @@ export async function getActiveSessions(_, res) {
   }
 }
 
+function visibleHistory(userId) {
+  return {
+    status: "completed",
+    historyHiddenFor: { $ne: userId },
+    $or: [{ host: userId }, { participant: userId }],
+  };
+}
+
+export async function clearMyHistory(req, res) {
+  const userId = req.user._id;
+  try {
+    await Session.updateMany(visibleHistory(userId), {
+      $addToSet: { historyHiddenFor: userId },
+    }, { timestamps: false });
+    res.sendStatus(204);
+  } catch {
+    res.status(500).json({ message: "Could not clear your session history." });
+  }
+}
+
 export async function getMyRecentSessions(req, res) {
   try {
     const userId = req.user._id;
 
     // get sessions where user is either host or participant
-    const sessions = await Session.find({
-      status: "completed",
-      $or: [{ host: userId }, { participant: userId }],
-    })
+    const sessions = await Session.find(visibleHistory(userId))
       .sort({ createdAt: -1 })
       .limit(20);
 
@@ -113,6 +132,7 @@ export async function joinSession(req, res) {
     // check if session is already full - has a participant
     if (session.participant) return res.status(409).json({ message: "Session is full" });
 
+    await chatClient.upsertUser({ id: clerkId, name: req.user.name, image: req.user.profileImage });
     session.participant = userId;
     await session.save();
 
@@ -142,16 +162,20 @@ export async function endSession(req, res) {
 
     // check if session is already completed
     if (session.status === "completed") {
-      return res.status(400).json({ message: "Session is already completed" });
+      return res.status(200).json({ session, message: "Session already ended" });
     }
 
-    // delete stream video call
-    const call = streamClient.video.call("default", session.callId);
-    await call.delete({ hard: true });
-
-    // delete stream chat channel
     const channel = chatClient.channel("messaging", session.callId);
-    await channel.delete();
+    try {
+      await channel.delete();
+    } catch (error) {
+      // A previous end request may already have removed the channel.
+      if (error.status !== 404 && error.response?.status !== 404 && error.code !== 16) throw error;
+    }
+
+    const call = streamClient.video.call("default", session.callId);
+    const { call: currentCall } = await call.get();
+    if (!currentCall.ended_at) await call.end();
 
     session.status = "completed";
     await session.save();
