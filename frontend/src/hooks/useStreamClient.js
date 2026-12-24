@@ -44,7 +44,7 @@ function useStreamClient(session, loadingSession, isHost, isParticipant) {
         setStreamClient(client);
 
         videoCall = client.call("default", session.callId);
-        await videoCall.join({ create: true });
+        await videoCall.join({ create: false });
         
         if (!isMounted) {
           if (videoCall.state.status !== "left") await videoCall.leave();

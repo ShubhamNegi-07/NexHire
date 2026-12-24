@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@clerk/clerk-react"; // 1. Clerk hook import karein
 import toast from "react-hot-toast";
 import { sessionApi } from "../api/sessions";
@@ -13,7 +13,6 @@ export const useCreateSession = () => {
       return sessionApi.createSession({ data, token }); // 4. Data aur Token bhejien
     },
     onSuccess: () => toast.success("Session created successfully!"),
-    onError: (error) => toast.error(error.response?.data?.message || "Failed to create room"),
   });
 };
 
@@ -26,6 +25,16 @@ export const useActiveSessions = () => {
       const token = await getToken();
       return sessionApi.getActiveSessions(token);
     },
+  });
+};
+
+export const useClearMyHistory = () => {
+  const { getToken } = useAuth();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async () => sessionApi.clearMyHistory(await getToken()),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["myRecentSessions"] }),
+    onError: () => toast.error("Could not clear history. Please try again."),
   });
 };
 
