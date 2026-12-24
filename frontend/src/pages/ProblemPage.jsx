@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { PROBLEMS } from "../data/problems";
-import Navbar from "../components/Navbar";
+import Navbar from "../components/layout/Navbar";
 
 import { Panel, PanelGroup, PanelResizeHandle } from "react-resizable-panels";
-import ProblemDescription from "../components/ProblemDescription";
-import OutputPanel from "../components/OutputPanel";
-import CodeEditorPanel from "../components/CodeEditorPanel";
+import ProblemDescription from "../components/workspace/ProblemDescription";
+import OutputPanel from "../components/workspace/OutputPanel";
+import CodeEditorPanel from "../components/workspace/LazyCodeEditorPanel";
 import { executeCode } from "../lib/piston";
 
 import toast from "react-hot-toast";
@@ -107,13 +107,13 @@ function ProblemPage() {
   };
 
   return (
-    <div className="h-screen bg-base-100 flex flex-col">
+    <div className="min-h-dvh lg:h-dvh lg:overflow-hidden bg-base-100 flex flex-col">
       <Navbar />
 
-      <div className="flex-1">
+      <div className="stacked-workspace min-h-0 flex-1 lg:overflow-hidden">
         <PanelGroup direction="horizontal">
           {/* left panel- problem desc */}
-          <Panel defaultSize={40} minSize={30}>
+          <Panel className="brief-panel" defaultSize={40} minSize={30}>
             <ProblemDescription
               problem={currentProblem}
               currentProblemId={currentProblemId}
@@ -128,7 +128,7 @@ function ProblemPage() {
           <Panel defaultSize={60} minSize={30}>
             <PanelGroup direction="vertical">
               {/* Top panel - Code editor */}
-              <Panel defaultSize={70} minSize={30}>
+              <Panel className="editor-panel" defaultSize={70} minSize={30}>
                 <CodeEditorPanel
                   selectedLanguage={selectedLanguage}
                   code={code}
@@ -143,7 +143,7 @@ function ProblemPage() {
 
               {/* Bottom panel - Output Panel*/}
 
-              <Panel defaultSize={30} minSize={30}>
+              <Panel className="output-panel" defaultSize={30} minSize={30}>
                 <OutputPanel output={output} />
               </Panel>
             </PanelGroup>

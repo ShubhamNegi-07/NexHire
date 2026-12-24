@@ -1,14 +1,16 @@
+import { Bar } from "../components/loading/Skeletons";
 import { useNavigate } from "react-router";
 import { useUser } from "@clerk/clerk-react";
 import { useState } from "react";
 import { useActiveSessions, useCreateSession, useMyRecentSessions } from "../hooks/useSessions";
 
-import Navbar from "../components/Navbar";
-import WelcomeSection from "../components/WelcomeSection";
-import StatsCards from "../components/StatsCards";
-import ActiveSessions from "../components/ActiveSessions";
-import RecentSessions from "../components/RecentSessions";
-import CreateSessionModal from "../components/CreateSessionModal";
+import "../styles/dashboard.css";
+import Navbar from "../components/layout/Navbar";
+import WelcomeSection from "../components/dashboard/WelcomeSection";
+import StatsCards from "../components/dashboard/StatsCards";
+import ActiveSessions from "../components/dashboard/ActiveSessions";
+import RecentSessions from "../components/dashboard/RecentSessions";
+import CreateSessionModal from "../components/dashboard/CreateSessionModal";
 
 function DashboardPage() {
   const navigate = useNavigate();
@@ -18,8 +20,8 @@ function DashboardPage() {
 
   const createSessionMutation = useCreateSession();
 
-  const { data: activeSessionsData, isLoading: loadingActiveSessions } = useActiveSessions();
-  const { data: recentSessionsData, isLoading: loadingRecentSessions } = useMyRecentSessions();
+  const active = useActiveSessions();
+  const recent = useMyRecentSessions();
 
   const handleCreateRoom = () => {
     if (!roomConfig.problem || !roomConfig.difficulty) return;
@@ -38,8 +40,8 @@ function DashboardPage() {
     );
   };
 
-  const activeSessions = activeSessionsData?.sessions || [];
-  const recentSessions = recentSessionsData?.sessions || [];
+  const activeSessions = active.data?.sessions || [];
+  const recentSessions = recent.data?.sessions || [];
 
   const isUserInSession = (session) => {
     if (!user.id) return false;
@@ -49,26 +51,31 @@ function DashboardPage() {
 
   return (
     <>
-      <div className="min-h-screen bg-base-300">
+      <div className="studio-dashboard min-h-screen">
         <Navbar />
-        <WelcomeSection onCreateSession={() => setShowCreateModal(true)} />
-
-        {/* Grid layout */}
-        <div className="container mx-auto px-6 pb-16">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <StatsCards
-              activeSessionsCount={activeSessions.length}
-              recentSessionsCount={recentSessions.length}
-            />
+        <main className="studio-main">
+          <WelcomeSection onCreateSession={() => setShowCreateModal(true)} />
+          <StatsCards
+            activeSessionsCount={active.isLoading ? <Bar className="h-7 w-8" /> : active.data ? activeSessions.length : "..."}
+            recentSessionsCount={recent.isLoading ? <Bar className="h-7 w-8" /> : recent.data ? recentSessions.length : "..."}
+          />
+          <div className="studio-panels">
             <ActiveSessions
               sessions={activeSessions}
-              isLoading={loadingActiveSessions}
+              isLoading={active.isLoading}
+              error={active.isError && "Live sessions could not be loaded."}
+              isRetrying={active.isFetching} onRetry={active.refetch}
               isUserInSession={isUserInSession}
             />
+            <RecentSessions
+              sessions={recentSessions}
+              isLoading={recent.isLoading}
+              error={recent.isError && "Session history could not be loaded."}
+              isRetrying={recent.isFetching}
+              onRetry={recent.refetch}
+            />
           </div>
-
-          <RecentSessions sessions={recentSessions} isLoading={loadingRecentSessions} />
-        </div>
+        </main>
       </div>
 
       <CreateSessionModal
@@ -78,6 +85,7 @@ function DashboardPage() {
         setRoomConfig={setRoomConfig}
         onCreateRoom={handleCreateRoom}
         isCreating={createSessionMutation.isPending}
+        error={createSessionMutation.error}
       />
     </>
   );
