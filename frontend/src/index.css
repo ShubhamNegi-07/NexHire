@@ -87,3 +87,50 @@
   stroke-width: 1.75;
   flex-shrink: 0;
 }
+
+#root {
+  min-width: 0;
+  overflow-x: hidden;
+}
+
+@media (width < 1024px) {
+  /* PanelGroup writes desktop sizing inline. Let the page scroll the stack. */
+  .stacked-workspace [data-panel-group] {
+    flex-direction: column !important;
+    height: auto !important;
+  }
+  .stacked-workspace [data-panel] {
+    flex: none !important;
+    min-width: 0;
+  }
+  .stacked-workspace [data-panel-resize-handle-id] { display: none; }
+  .stacked-workspace .brief-panel {
+    height: clamp(20rem, 55dvh, 36rem);
+    overflow-wrap: anywhere;
+  }
+  .stacked-workspace .editor-panel { height: max(30rem, 65dvh); }
+  .stacked-workspace .output-panel { height: clamp(12rem, 28dvh, 22rem); }
+}
+
+@media (width < 640px) {
+  #root :where(button, [role="button"], .btn, select, input:not([type="hidden"])):not(.monaco-editor *) {
+    min-height: 40px;
+  }
+  dialog, .cl-userButtonPopoverCard, .cl-cardBox {
+    max-width: calc(100vw - 1rem);
+  }
+  #_rht_toaster [role="status"] {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  #_rht_toaster > div > div { max-width: 100%; }
+}
+
+.nh-skeleton {
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  animation: nh-pulse 1.6s ease-in-out infinite alternate;
+}
+@keyframes nh-pulse { to { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) {
+  .nh-skeleton { animation: none; }
+}
