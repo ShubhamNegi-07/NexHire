@@ -1,96 +1,58 @@
+import { useState } from "react";
 import { Link } from "react-router";
-import Navbar from "../components/Navbar";
-
+import { ArrowUpRight, Brackets, CaseSensitive, Waves, FlipHorizontal2, ChartNoAxesColumnIncreasing, Code2 } from "lucide-react";
+import Navbar from "../components/layout/Navbar";
 import { PROBLEMS } from "../data/problems";
-import { ChevronRightIcon, Code2Icon } from "lucide-react";
-import { getDifficultyBadgeClass } from "../lib/utils";
+import "../styles/problems.css";
 
-function ProblemsPage() {
-  const problems = Object.values(PROBLEMS);
+const problems = Object.values(PROBLEMS);
+const icons = {
+  "two-sum": Brackets,
+  "reverse-string": CaseSensitive,
+  "valid-palindrome": FlipHorizontal2,
+  "maximum-subarray": ChartNoAxesColumnIncreasing,
+  "container-with-most-water": Waves,
+};
+const levels = ["All", ...new Set(problems.map(problem => problem.difficulty))];
 
-  const easyProblemsCount = problems.filter((p) => p.difficulty === "Easy").length;
-  const mediumProblemsCount = problems.filter((p) => p.difficulty === "Medium").length;
-  const hardProblemsCount = problems.filter((p) => p.difficulty === "Hard").length;
+export default function ProblemsPage() {
+  const [level, setLevel] = useState("All");
+  const visible = problems.filter(problem => level === "All" || problem.difficulty === level);
 
   return (
-    <div className="min-h-screen bg-base-200">
+    <div className="practice-library min-h-screen">
       <Navbar />
-
-      <div className="max-w-6xl mx-auto px-4 py-12">
-        {/* HEADER */}
-        <div className="mb-8">
-          <h1 className="text-4xl font-bold mb-2">Practice Problems</h1>
-          <p className="text-base-content/70">
-            Sharpen your coding skills with these curated problems
-          </p>
-        </div>
-
-        {/* PROBLEMS LIST */}
-        <div className="space-y-4">
-          {problems.map((problem) => (
-            <Link
-              key={problem.id}
-              to={`/problem/${problem.id}`}
-              className="card bg-base-100 hover:scale-[1.01] transition-transform"
-            >
-              <div className="card-body">
-                <div className="flex items-center justify-between gap-4">
-                  {/* LEFT SIDE */}
-                  <div className="flex-1">
-                    <div className="flex items-center gap-3 mb-2">
-                      <div className="size-12 rounded-lg bg-primary/10 flex items-center justify-center">
-                        <Code2Icon className="size-6 text-primary" />
-                      </div>
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-1">
-                          <h2 className="text-xl font-bold">{problem.title}</h2>
-                          <span className={`badge ${getDifficultyBadgeClass(problem.difficulty)}`}>
-                            {problem.difficulty}
-                          </span>
-                        </div>
-                        <p className="text-sm text-base-content/60"> {problem.category}</p>
-                      </div>
-                    </div>
-                    <p className="text-base-content/80 mb-3">{problem.description.text}</p>
-                  </div>
-                  {/* RIGHT SIDE */}
-
-                  <div className="flex items-center gap-2 text-primary">
-                    <span className="font-medium">Solve</span>
-                    <ChevronRightIcon className="size-5" />
-                  </div>
-                </div>
-              </div>
-            </Link>
+      <main>
+        <header className="library-intro">
+          <h1>Practice <em>problems.</em></h1>
+          <div className="library-example" aria-hidden="true">
+            <code>[2, 7, 11, 15]</code>
+            <span><b>2</b> + <b>7</b> = 9</span>
+          </div>
+        </header>
+        <div className="library-filters" role="group" aria-label="Filter by difficulty">
+          {levels.map(item => (
+            <button key={item} aria-pressed={level === item} onClick={() => setLevel(item)}>
+              {item}<small>{item === "All" ? problems.length : problems.filter(p => p.difficulty === item).length}</small>
+            </button>
           ))}
         </div>
-
-        {/* STATS FOOTER */}
-        <div className="mt-12 card bg-base-100 shadow-lg">
-          <div className="card-body">
-            <div className="stats stats-vertical lg:stats-horizontal">
-              <div className="stat">
-                <div className="stat-title">Total Problems</div>
-                <div className="stat-value text-primary">{problems.length}</div>
-              </div>
-
-              <div className="stat">
-                <div className="stat-title">Easy</div>
-                <div className="stat-value text-success">{easyProblemsCount}</div>
-              </div>
-              <div className="stat">
-                <div className="stat-title">Medium</div>
-                <div className="stat-value text-warning">{mediumProblemsCount}</div>
-              </div>
-              <div className="stat">
-                <div className="stat-title">Hard</div>
-                <div className="stat-value text-error">{hardProblemsCount}</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+        <ul className="library-grid">
+          {visible.map(problem => {
+            const Icon = icons[problem.id] || Code2;
+            return (
+              <li key={problem.id}>
+                <Link to={`/problem/${problem.id}`} className="library-card">
+                  <div className="library-meta"><Icon size={24} /><span data-level={problem.difficulty}>{problem.difficulty}</span></div>
+                  <h2>{problem.title}</h2>
+                  <p>{problem.description.text}</p>
+                  <footer><span>{problem.category}</span><ArrowUpRight size={19} aria-label="Solve problem" /></footer>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </main>
     </div>
   );
 }
-export default ProblemsPage;

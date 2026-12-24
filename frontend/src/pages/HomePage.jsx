@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { SignInButton, SignUpButton } from "@clerk/clerk-react";
 import { ArrowUpRight, Code2, Video, MessagesSquare, Menu, X, ArrowUp } from "lucide-react";
-import BrandLogo from "../components/BrandLogo";
-import "./landing.css";
+import BrandLogo from "../components/layout/BrandLogo";
+import "../styles/landing.css";
 import { PROBLEMS } from "../data/problems";
 
 const tools = [
@@ -123,7 +123,7 @@ export default function HomePage() {
     </main>
     <footer id="bottom" className="nh-footer">
       <div className="nh-footer-main">
-        <a className="nh-footer-brand" href="#top"><BrandLogo /></a>
+        <a className="nh-footer-brand" href="#top"><BrandLogo loading="lazy" /></a>
       <nav aria-label="Footer navigation">
         <a href="#workspace">Interview room</a>
         <a href="#editor">Code editor</a>
