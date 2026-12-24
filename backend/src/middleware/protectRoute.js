@@ -1,32 +1,25 @@
-import { requireAuth } from "@clerk/express";
+import { clerkClient, getAuth } from "@clerk/express";
 import User from "../models/User.js";
 
-export const protectRoute = [
-  requireAuth(),
-  async (req, res, next) => {
-    try {
-      // Clerk se userId nikaalo (Note: req.auth ab ek object hai function nahi)
-      const clerkId = req.auth.userId;
+export async function protectRoute(req, res, next) {
+  const { userId } = getAuth(req);
+  if (!userId) return res.status(401).json({ message: "Please sign in to access your workspace." });
 
-      if (!clerkId) {
-        return res.status(401).json({ message: "Unauthorized - No userId found" });
-      }
-
-      // DB mein user dhoondo
-      let user = await User.findOne({ clerkId });
-
-      // AGAR USER NAHI MILA: 404 bhejne ke bajaye hum check karte hain
-      if (!user) {
-        console.log("User not found in DB for clerkId:", clerkId);
-        // Yahan aap error bhejne ke bajaye handle kar sakte hain
-        return res.status(404).json({ message: "User not found in database. Please re-login or check webhooks." });
-      }
-
-      req.user = user;
-      next();
-    } catch (error) {
-      console.error("Error in protectRoute middleware:", error);
-      res.status(500).json({ message: "Internal server error" });
+  try {
+    let user = await User.findOne({ clerkId: userId });
+    if (!user) {
+      const profile = await clerkClient.users.getUser(userId);
+      const email = profile.emailAddresses.find(address => address.id === profile.primaryEmailAddressId)?.emailAddress;
+      if (!email) return res.status(422).json({ message: "Add a primary email to your account to start a session." });
+      const name = [profile.firstName, profile.lastName].filter(Boolean).join(" ") || profile.username || email.split("@")[0];
+      user = await User.findOneAndUpdate({ clerkId: userId }, {
+        $setOnInsert: { email, name, profileImage: profile.imageUrl }
+      }, { upsert: true, new: true, runValidators: true });
     }
-  },
-];
+    req.user = user;
+    next();
+  } catch (error) {
+    console.error("Workspace profile unavailable:", error.name);
+    res.status(503).json({ message: "Your workspace profile could not be loaded. Please try again." });
+  }
+}
